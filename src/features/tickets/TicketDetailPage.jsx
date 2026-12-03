@@ -341,7 +341,7 @@ export default function TicketDetailPage() {
                   <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between"><Typography fontWeight={700}>Troubleshooting record</Typography><Typography variant="caption" color="text.secondary">{formatDate(entry.recordedAt)}</Typography></Stack>
                   <Typography variant="body2" color="text.secondary">{entry.technician?.firstName} {entry.technician?.lastName}</Typography>
                   {entry.diagnosis && <Typography sx={{ mt: 1 }}><strong>Diagnosis:</strong> {entry.diagnosis}</Typography>}
-                  {entry.actionTaken && <Typography sx={{ mt: 1 }}><strong>Action:</strong> {entry.actionTaken}</Typography>}
+                  {entry.actionTaken && <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap' }}><strong>Action:</strong> {entry.actionTaken}</Typography>}
                   {entry.partsReplaced?.length > 0 && <Typography sx={{ mt: 1 }}><strong>Parts replaced:</strong> {entry.partsReplaced.join(', ')}</Typography>}
                   {(entry.attachments ?? []).length > 0 && <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mt: 2 }}>{entry.attachments.map((attachment) => <AttachmentPreview key={attachment._id} ticketId={id} attachment={attachment} onDownload={downloadAttachment} onPreview={(url, attachment) => setPreviewImage({ url, attachment })} onDelete={user?.role?.key === 'SUPER_IT_ADMIN' ? (item) => { if (window.confirm(`Permanently delete ${item.originalName}? This action will be recorded in ticket history.`)) deleteAttachmentMutation.mutate(item); } : null} />)}</Stack>}
                 </Paper>)}
