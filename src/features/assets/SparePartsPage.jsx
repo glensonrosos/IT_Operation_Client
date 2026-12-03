@@ -124,6 +124,11 @@ export default function SparePartsPage() {
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['spare-parts'] }); setEditPart(null); setNotice('Spare part updated.'); },
     onError: (error) => setNotice(error?.response?.data?.issues?.map((issue) => `${issue.path?.join('.') || 'field'}: ${issue.message}`).join('; ') || error?.response?.data?.message || 'Unable to update spare part.')
   });
+  const deleteMutation = useMutation({
+    mutationFn: (id) => apiClient.delete(`/spare-parts/${id}`),
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['spare-parts'] }); setNotice('Spare part deleted.'); },
+    onError: (error) => setNotice(error?.response?.data?.message || 'Unable to delete spare part.')
+  });
   const movementMutation = useMutation({
     mutationFn: async ({ id, body, images }) => { const response = await apiClient.post(`/spare-parts/${id}/movements`, body); const movementId = response.data.data.movement?._id ?? response.data.data.movement?.id; if (movementId && images.length) { const formData = new FormData(); images.forEach((image) => formData.append('images', image)); await apiClient.post(`/spare-parts/movements/${movementId}/images`, formData, { headers: { 'Content-Type': 'multipart/form-data' } }); } return response; },
     onSuccess: async () => {
@@ -219,7 +224,7 @@ export default function SparePartsPage() {
                     <TableCell>{part.manufacturer || '—'}</TableCell>
                     <TableCell>{part.conditionQuantities?.length ? part.conditionQuantities.join(', ') : part.condition}</TableCell>
                     <TableCell>{part.quantityOnHand}</TableCell>
-                    <TableCell><Stack direction="row"><Button size="small" variant="contained" startIcon={<SwapHoriz />} onClick={() => setMovement(part)}>Stock </Button> &nbsp; {can(user, 'spareParts.manage') &&  <Button size="small" startIcon={<EditOutlined />} onClick={() => setEditPart(part)} variant="outlined" color='secondary'>Edit</Button> }&nbsp; <Button size="small" color="primary" variant="outlined" onClick={() => { setHistoryPart(part); setHistoryPage(0); }}>History</Button> </Stack></TableCell>
+                    <TableCell><Stack direction="row"><Button size="small" variant="contained" startIcon={<SwapHoriz />} onClick={() => setMovement(part)}>Stock </Button> &nbsp; {can(user, 'spareParts.manage') &&  <Button size="small" startIcon={<EditOutlined />} onClick={() => setEditPart(part)} variant="outlined" color='secondary'>Edit</Button> }{user?.role?.key === 'SUPER_IT_ADMIN' && part.quantityOnHand === 0 && <Button size="small" color="error" onClick={() => { if (window.confirm(`Delete spare part ${part.partNumber}? This cannot be undone.`)) deleteMutation.mutate(part.id); }}>Delete</Button>}&nbsp; <Button size="small" color="primary" variant="outlined" onClick={() => { setHistoryPart(part); setHistoryPage(0); }}>History</Button> </Stack></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -242,7 +247,7 @@ export default function SparePartsPage() {
               <option value="DAMAGED">Damaged</option>
               <option value="LOST">Lost</option>
             </TextField>
-            <TextField id="sp-move-qty" label="Quantity" type="number" defaultValue={1} />
+            <TextField id="sp-move-qty" label={movementType === 'ADJUSTED' ? 'New quantity' : 'Quantity'} type="number" inputProps={{ min: movementType === 'ADJUSTED' ? 0 : 1, step: 1 }} defaultValue={movementType === 'ADJUSTED' ? movement?.quantityOnHand ?? 0 : 1} />
             <TextField id="sp-move-reason" label="Reason / Reference" multiline minRows={2} helperText="Enter at least 3 characters." />
             {movementType === 'ISSUED' && <TextField id="sp-move-ticket" label="Related Ticket ID" helperText="Optional ticket ID for this issued part." />}
             {movementType === 'ISSUED' && <Autocomplete options={(assetsQuery.data ?? []).slice(0, 10)} value={movementAsset} inputValue={movementAssetSearch} onInputChange={(_, value) => setMovementAssetSearch(value)} onChange={(_, value) => { setMovementAsset(value); setMovementAssetSearch(value ? `${value.currentCustodian?.fullName ?? 'Unassigned'} - ${value.department?.departmentName ?? 'No department'} - ${value.assetName}` : ''); }} getOptionLabel={(asset) => `${asset.currentCustodian?.fullName ?? 'Unassigned'} - ${asset.department?.departmentName ?? 'No department'} - ${asset.assetName}`} isOptionEqualToValue={(a, b) => a.id === b.id} noOptionsText="No matching custodian assets" renderOption={(props, asset) => <StockAssetOption key={asset.id} optionProps={props} asset={asset} />} renderInput={(params) => <TextField {...params} label="Installed asset" helperText="Search custodian name; showing up to 10 assets." />} />}
